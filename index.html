@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Comulink — Mission Control</title>
+<title>Deep Space Comlink — Ground Station</title>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
 
@@ -50,7 +50,7 @@
     padding: 28px 20px 60px;
   }
 
-  .wrap { max-width: 880px; margin: 0 auto; }
+  .wrap { max-width: 1180px; margin: 0 auto; }
 
   /* ---------- HEADER ---------- */
   header {
@@ -138,6 +138,20 @@
     line-height: 1.5;
   }
   #unsupported strong { color: var(--red); }
+
+  /* ---------- LAYOUT: MAIN + SIDE LOG COLUMN ---------- */
+  .content-grid {
+    display: grid;
+    grid-template-columns: 1fr 300px;
+    gap: 20px;
+    align-items: start;
+  }
+  .main-col { min-width: 0; }
+  .side-col { min-width: 0; }
+
+  @media (max-width: 860px) {
+    .content-grid { grid-template-columns: 1fr; }
+  }
 
   /* ---------- SIGNAL PATH ---------- */
   .path-panel {
@@ -410,7 +424,7 @@
     border: 1px solid var(--hairline);
     border-radius: 10px;
     padding: 22px 24px;
-    margin-bottom: 20px;
+    margin-bottom: 0;
     min-height: 88px;
     display: flex;
     flex-direction: column;
@@ -443,6 +457,8 @@
     border: 1px solid var(--hairline);
     border-radius: 10px;
     overflow: hidden;
+    display: flex;
+    flex-direction: column;
   }
   .log-header {
     padding: 12px 16px;
@@ -453,16 +469,17 @@
     color: var(--text-faint);
   }
   .log-body {
-    max-height: 260px;
+    max-height: 620px;
     overflow-y: auto;
     padding: 8px 16px;
   }
   .log-line {
-    font-size: 12px;
-    line-height: 1.9;
+    font-size: 11px;
+    line-height: 1.8;
     color: var(--text-dim);
     white-space: pre-wrap;
     animation: fadeIn 0.25s ease;
+    word-break: break-word;
   }
   .log-line .ts { color: var(--text-faint); }
   .log-line.evt-start { color: var(--cyan); }
@@ -513,81 +530,87 @@
     Chrome, Edge, or Opera on desktop to connect directly to your ESP32 over USB.
   </div>
 
-  <div class="path-panel">
-    <div class="path-track">
-      <div class="rail"></div>
-      <div class="pulse" id="pulse"></div>
-      <div class="node earth">
-        <div class="node-dot"></div>
-        <div class="node-label">EARTH</div>
+  <div class="content-grid">
+    <div class="main-col">
+      <div class="path-panel">
+        <div class="path-track">
+          <div class="rail"></div>
+          <div class="pulse" id="pulse"></div>
+          <div class="node earth">
+            <div class="node-dot"></div>
+            <div class="node-label">EARTH</div>
+          </div>
+          <div class="node mars">
+            <div class="node-dot"></div>
+            <div class="node-label">MARS</div>
+          </div>
+        </div>
+        <div class="path-meta">
+          <div>Distance: <span id="metaDistance">316,000,000 km</span></div>
+          <div>One-way light time: <span id="metaLightTime">17.6 min</span></div>
+          <div>Demo speed: <span id="metaSpeed">real-time × 60</span></div>
+        </div>
       </div>
-      <div class="node mars">
-        <div class="node-dot"></div>
-        <div class="node-label">MARS</div>
+
+      <div class="stages">
+        <div class="stage" id="stage1"><div class="num">1</div><div class="label">Local<br>Transmit</div></div>
+        <div class="stage" id="stage2"><div class="num">2</div><div class="label">Relay<br>Uplink</div></div>
+        <div class="stage" id="stage3"><div class="num">3</div><div class="label">In<br>Transit</div></div>
+        <div class="stage" id="stage4"><div class="num">4</div><div class="label">Confirmed</div></div>
+      </div>
+
+      <div class="voice-panel">
+        <div class="voice-header">
+          <div>
+            <div class="eyebrow" style="font-size:10px;letter-spacing:.12em;color:var(--text-faint);text-transform:uppercase;">Voice Message</div>
+            <div class="voice-sub" id="voiceSub">Record a message to run it through capture → compression → encryption → transmission.</div>
+          </div>
+          <button id="recordBtn">● Record Voice Message</button>
+        </div>
+
+        <div class="level-meter-wrap" id="levelMeterWrap">
+          <canvas id="levelMeter" width="600" height="40"></canvas>
+          <div class="rec-timer" id="recTimer">0:00</div>
+        </div>
+
+        <div class="pipeline">
+          <div class="pipe-step" id="pipeCapture">
+            <div class="pipe-num">1</div><div class="pipe-label">Capture</div><div class="pipe-val" id="pipeCaptureVal">—</div>
+          </div>
+          <div class="pipe-arrow">→</div>
+          <div class="pipe-step" id="pipePreprocess">
+            <div class="pipe-num">2</div><div class="pipe-label">Pre-process</div><div class="pipe-val" id="pipePreprocessVal">—</div>
+          </div>
+          <div class="pipe-arrow">→</div>
+          <div class="pipe-step" id="pipeCompress">
+            <div class="pipe-num">3</div><div class="pipe-label">Compress<br>(Opus)</div><div class="pipe-val" id="pipeCompressVal">—</div>
+          </div>
+          <div class="pipe-arrow">→</div>
+          <div class="pipe-step" id="pipePacketize">
+            <div class="pipe-num">4</div><div class="pipe-label">Packetize</div><div class="pipe-val" id="pipePacketizeVal">—</div>
+          </div>
+          <div class="pipe-arrow">→</div>
+          <div class="pipe-step" id="pipeEncrypt">
+            <div class="pipe-num">5</div><div class="pipe-label">Encrypt<br>(AES-GCM)</div><div class="pipe-val" id="pipeEncryptVal">—</div>
+          </div>
+        </div>
+
+        <div class="voice-summary" id="voiceSummary"></div>
+      </div>
+
+      <div class="message-panel">
+        <div class="eyebrow">Current transmission</div>
+        <div class="message-text" id="messageText">Waiting for a button press on the board…</div>
+        <div class="message-sub" id="messageSub"></div>
       </div>
     </div>
-    <div class="path-meta">
-      <div>Distance: <span id="metaDistance">316,000,000 km</span></div>
-      <div>One-way light time: <span id="metaLightTime">17.6 min</span></div>
-      <div>Demo speed: <span id="metaSpeed">real-time × 60</span></div>
-    </div>
-  </div>
 
-  <div class="stages">
-    <div class="stage" id="stage1"><div class="num">1</div><div class="label">Local<br>Transmit</div></div>
-    <div class="stage" id="stage2"><div class="num">2</div><div class="label">Relay<br>Uplink</div></div>
-    <div class="stage" id="stage3"><div class="num">3</div><div class="label">In<br>Transit</div></div>
-    <div class="stage" id="stage4"><div class="num">4</div><div class="label">Confirmed</div></div>
-  </div>
-
-  <div class="voice-panel">
-    <div class="voice-header">
-      <div>
-        <div class="eyebrow" style="font-size:10px;letter-spacing:.12em;color:var(--text-faint);text-transform:uppercase;">Voice Message</div>
-        <div class="voice-sub" id="voiceSub">Record a message to run it through capture → compression → encryption → transmission.</div>
-      </div>
-      <button id="recordBtn">● Record Voice Message</button>
-    </div>
-
-    <div class="level-meter-wrap" id="levelMeterWrap">
-      <canvas id="levelMeter" width="600" height="40"></canvas>
-      <div class="rec-timer" id="recTimer">0:00</div>
-    </div>
-
-    <div class="pipeline">
-      <div class="pipe-step" id="pipeCapture">
-        <div class="pipe-num">1</div><div class="pipe-label">Capture</div><div class="pipe-val" id="pipeCaptureVal">—</div>
-      </div>
-      <div class="pipe-arrow">→</div>
-      <div class="pipe-step" id="pipePreprocess">
-        <div class="pipe-num">2</div><div class="pipe-label">Pre-process</div><div class="pipe-val" id="pipePreprocessVal">—</div>
-      </div>
-      <div class="pipe-arrow">→</div>
-      <div class="pipe-step" id="pipeCompress">
-        <div class="pipe-num">3</div><div class="pipe-label">Compress<br>(Opus)</div><div class="pipe-val" id="pipeCompressVal">—</div>
-      </div>
-      <div class="pipe-arrow">→</div>
-      <div class="pipe-step" id="pipePacketize">
-        <div class="pipe-num">4</div><div class="pipe-label">Packetize</div><div class="pipe-val" id="pipePacketizeVal">—</div>
-      </div>
-      <div class="pipe-arrow">→</div>
-      <div class="pipe-step" id="pipeEncrypt">
-        <div class="pipe-num">5</div><div class="pipe-label">Encrypt<br>(AES-GCM)</div><div class="pipe-val" id="pipeEncryptVal">—</div>
+    <div class="side-col">
+      <div class="log-panel">
+        <div class="log-header">Telemetry log</div>
+        <div class="log-body" id="logBody"></div>
       </div>
     </div>
-
-    <div class="voice-summary" id="voiceSummary"></div>
-  </div>
-
-  <div class="message-panel">
-    <div class="eyebrow">Current transmission</div>
-    <div class="message-text" id="messageText">Waiting for a button press on the board…</div>
-    <div class="message-sub" id="messageSub"></div>
-  </div>
-
-  <div class="log-panel">
-    <div class="log-header">Telemetry log</div>
-    <div class="log-body" id="logBody"></div>
   </div>
 
   <div class="hint">Buttons on the board: <strong>D7</strong> = ACK &nbsp;·&nbsp; <strong>D8</strong> = RESEND &nbsp;·&nbsp; <strong>D9</strong> = PRIORITY &nbsp;·&nbsp; Voice pipeline uses Opus compression and AES-256-GCM authenticated encryption, run entirely in your browser.</div>
@@ -662,7 +685,6 @@
   }
 
   function setPulse(fraction, visible) {
-    // rail runs between the two node dots; track element is 100% width, dots at ~35px inset
     const track = document.querySelector('.path-track');
     const trackWidth = track.clientWidth;
     const inset = 35;
@@ -722,9 +744,9 @@
       case 'progress': {
         const frac = obj.totalMs > 0 ? obj.elapsedMs / obj.totalMs : 0;
         if (obj.phase === 'transit') {
-          setPulse(frac * 0.5, true); // 0 -> 0.5 across the rail
+          setPulse(frac * 0.5, true);
         } else if (obj.phase === 'ack_wait') {
-          setPulse(0.5 + frac * 0.5, true); // 0.5 -> 1.0 return leg
+          setPulse(0.5 + frac * 0.5, true);
         }
         break;
       }
@@ -804,15 +826,6 @@
       connect();
     }
   });
-
-  // ============================================================
-  // VOICE MESSAGE PIPELINE
-  // Mirrors the paper's Section 6.1 pipeline:
-  //   capture -> pre-processing -> compression -> packetization
-  //   -> authenticated encryption -> transmission
-  // Compression: real Opus, via the browser's MediaRecorder.
-  // Encryption: real AES-256-GCM, via the Web Crypto API.
-  // ============================================================
 
   const recordBtn = document.getElementById('recordBtn');
   const voiceSub = document.getElementById('voiceSub');
@@ -979,7 +992,7 @@
       while (lastIdx > firstIdx && Math.abs(channelData[lastIdx]) < threshold) lastIdx--;
       const trimmedSamples = Math.max(0, channelData.length - (lastIdx - firstIdx));
       trimmedMs = (trimmedSamples / audioBuffer.sampleRate) * 1000;
-      pcmEquivalentBytes = audioBuffer.length * audioBuffer.numberOfChannels * 2; // 16-bit PCM equivalent
+      pcmEquivalentBytes = audioBuffer.length * audioBuffer.numberOfChannels * 2;
       decodeCtx.close();
     } catch (err) {
       log('Could not decode audio for analysis: ' + err.message, 'evt-cancelled');
